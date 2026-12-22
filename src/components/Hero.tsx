@@ -1,126 +1,158 @@
 import { useRef } from 'react';
-import { motion, useScroll, useTransform } from 'framer-motion';
-import { ArrowDown, ArrowRight, Heart } from 'lucide-react';
-import { SITE_META } from '../data/content';
-import { MEDIA } from '../data/media';
+import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
+import { ArrowDown } from 'lucide-react';
+import { useSiteContent } from '../data/contentStore';
 
 interface HeroProps {
   onNavigate: (href: string) => void;
-  onOpenDonate: () => void;
 }
 
-export function Hero({ onNavigate, onOpenDonate }: HeroProps) {
+const EASE_OUT_EXPO: [number, number, number, number] = [0.22, 1, 0.36, 1];
+
+const heroContainerVariants = {
+  hidden: {},
+  visible: {
+    transition: {
+      staggerChildren: 0.12,
+      delayChildren: 0.15,
+    },
+  },
+};
+
+const heroItemVariants = {
+  hidden: { opacity: 0, y: 20 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.75, ease: EASE_OUT_EXPO },
+  },
+};
+
+export function Hero({ onNavigate }: HeroProps) {
+  const { content } = useSiteContent();
   const containerRef = useRef<HTMLElement>(null);
+  const prefersReducedMotion = useReducedMotion();
+
   const { scrollYProgress } = useScroll({
     target: containerRef,
     offset: ['start start', 'end start'],
   });
-  const imageY = useTransform(scrollYProgress, [0, 1], ['0%', '12%']);
-  const imageScale = useTransform(scrollYProgress, [0, 1], [1.01, 1.07]);
+  const bgY = useTransform(scrollYProgress, [0, 1], ['0%', '14%']);
 
   return (
     <section
       id="top"
       ref={containerRef}
-      className="relative min-h-[92vh] flex flex-col justify-between pt-28 pb-8 sm:pt-32 sm:pb-10 overflow-hidden bg-[#FAF8F4]"
+      className="relative min-h-[95vh] h-[100svh] max-h-[1080px] w-full flex flex-col justify-end overflow-hidden bg-[#0D241C]"
     >
-      <div className="mx-auto w-full max-w-7xl px-6 sm:px-10 my-auto">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
-          {/* Left Editorial Column */}
-          <motion.div
-            initial={{ opacity: 0, y: 18 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-            className="lg:col-span-6 space-y-7"
+      {/* Full-Bleed Cinematic Background with Gentle Scroll Parallax & Load Scale-In */}
+      <motion.div
+        style={prefersReducedMotion ? undefined : { y: bgY }}
+        className="pointer-events-none absolute inset-0 -bottom-[14%] will-change-transform"
+        aria-hidden="true"
+      >
+        <motion.img
+          src={content.hero.heroImageSrc}
+          alt={content.hero.heroImageAlt}
+          initial={prefersReducedMotion ? { scale: 1 } : { scale: 1.06 }}
+          animate={{ scale: 1 }}
+          transition={{ duration: 1.8, ease: EASE_OUT_EXPO }}
+          className="h-full w-full object-cover object-[66%_35%] md:object-[58%_40%]"
+        />
+      </motion.div>
+
+      {/* Editorial Multi-Stop Gradient Scrims (Warmth Preserved + Razor-Sharp Contrast) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0D241C]/90 via-[#163A2E]/45 to-[#0D241C]/30"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0D241C]/72 via-[#163A2E]/28 to-transparent"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-[#0D241C]/48 to-transparent"
+      />
+
+      {/* Asymmetrical Lower-Left Editorial Messaging */}
+      <div className="relative z-10 mx-auto w-full max-w-7xl px-6 sm:px-10 pt-28 pb-10 sm:pb-14 lg:pb-16">
+        <motion.div
+          variants={heroContainerVariants}
+          initial={prefersReducedMotion ? 'visible' : 'hidden'}
+          animate="visible"
+          className="max-w-3xl space-y-5 sm:space-y-6"
+        >
+          {/* Eyebrow */}
+          <motion.p
+            variants={heroItemVariants}
+            className="font-mono text-[11px] sm:text-xs font-medium uppercase tracking-[0.18em] text-[#E5C170]"
           >
-            <div className="flex items-center gap-3">
-              <span className="h-[1px] w-7 bg-[#D26628]" aria-hidden="true" />
-              <p className="kicker text-[#525C57]">
-                {SITE_META.location} — {SITE_META.registration}
-              </p>
-            </div>
+            {content.hero.eyebrow}
+          </motion.p>
 
-            <h1 className="font-editorial text-[2.65rem] sm:text-[3.6rem] lg:text-[4.35rem] font-normal text-[#163A2E] leading-[1.03] tracking-[-0.028em]">
-              Planting seeds of <em className="italic font-normal text-[#D26628]">peace</em> for generations to come.
-            </h1>
-
-            <p className="max-w-[50ch] text-base sm:text-[17px] leading-[1.68] text-[#525C57]">
-              {SITE_META.heroSubheadline}
-            </p>
-
-            <div className="flex flex-wrap items-center gap-4 pt-1">
-              <button
-                type="button"
-                onClick={onOpenDonate}
-                className="inline-flex items-center gap-2 rounded-full bg-[#D26628] px-7 py-3.5 text-sm font-semibold text-white transition-colors duration-200 hover:bg-[#BA561D] cursor-pointer"
-              >
-                <Heart className="h-4 w-4" strokeWidth={1.8} />
-                Donate Now
-              </button>
-
-              <button
-                type="button"
-                onClick={() => onNavigate('#donate')}
-                className="inline-flex items-center gap-2 rounded-full border border-[#163A2E]/25 px-6 py-3.5 text-sm font-semibold text-[#163A2E] transition-colors duration-200 hover:border-[#163A2E] hover:bg-white cursor-pointer"
-              >
-                Partner With Us
-              </button>
-
-              <button
-                type="button"
-                onClick={() => onNavigate('#programmes')}
-                className="group inline-flex items-center gap-2 py-2 text-sm font-semibold text-[#163A2E] border-b border-[#163A2E]/30 transition-colors hover:border-[#D26628] hover:text-[#D26628] cursor-pointer"
-              >
-                <span>Explore Our Mission</span>
-                <ArrowRight
-                  className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1"
-                  strokeWidth={1.5}
-                />
-              </button>
-            </div>
-          </motion.div>
-
-          {/* Right Framed Editorial Photography */}
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
-            className="lg:col-span-6"
+          {/* Main Editorial Serif Headline */}
+          <motion.h1
+            variants={heroItemVariants}
+            className="font-editorial text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-normal text-[#FAF8F4] leading-[1.03] tracking-[-0.02em]"
           >
-            <figure className="space-y-3">
-              <div className="relative aspect-[4/3] sm:aspect-[16/11] w-full overflow-hidden rounded-xl bg-[#F1EDE4]">
-                <motion.img
-                  style={{ y: imageY, scale: imageScale }}
-                  src={MEDIA.hero.src}
-                  alt={MEDIA.hero.alt}
-                  className="h-full w-full object-cover will-change-transform"
-                />
-              </div>
-              <figcaption className="flex items-center justify-between gap-4 text-xs text-[#525C57]">
-                <span className="font-editorial italic text-[13px] text-[#163A2E]/85">
-                  Harare, Zimbabwe — Walking together in dignity and hope.
-                </span>
-                <span className="kicker text-[10px] text-[#525C57]/80 shrink-0">TOP Africa</span>
-              </figcaption>
-            </figure>
+            {content.hero.headlineLead}{' '}
+            <em className="italic font-normal text-[#FAF8F4]">{content.hero.headlineAccent}</em>{' '}
+            {content.hero.headlineEnd}
+          </motion.h1>
+
+          {/* Emotional & Philosophical Subheadline */}
+          <motion.p
+            variants={heroItemVariants}
+            className="max-w-[58ch] font-sans text-base sm:text-lg md:text-xl leading-[1.6] text-[#FAF8F4]/90"
+          >
+            {content.hero.subheadline}
+          </motion.p>
+
+          {/* Dual Action Bar */}
+          <motion.div variants={heroItemVariants} className="flex flex-wrap items-center gap-3.5 sm:gap-4 pt-2">
+            <button
+              type="button"
+              onClick={() => onNavigate('#donate')}
+              className="inline-flex items-center justify-center rounded-full bg-[#D26628] px-7 py-3.5 text-sm font-semibold text-white shadow-lg shadow-black/20 transition-colors duration-200 hover:bg-[#B8541D] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E5C170]"
+            >
+              Support Our Work
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onNavigate('#reflections')}
+              className="inline-flex items-center justify-center gap-2 rounded-full border border-white/25 bg-white/10 px-6 py-3.5 text-sm font-semibold text-white backdrop-blur-md transition-colors duration-200 hover:bg-white/20 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            >
+              <span>Discover Our Mission</span>
+              <ArrowDown className="h-4 w-4" strokeWidth={1.6} />
+            </button>
           </motion.div>
-        </div>
+        </motion.div>
       </div>
 
-      {/* Subtle Bottom Strip */}
-      <div className="mx-auto w-full max-w-7xl px-6 sm:px-10 pt-7 mt-8 border-t border-[#E5DFD3] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <p className="font-editorial italic text-[15px] text-[#163A2E]/90">
-          {SITE_META.faithTagline}
-        </p>
+      {/* Minimal Translucent Bottom Anchor Bar */}
+      <div className="relative z-10 w-full border-t border-white/15 bg-[#0D241C]/30 backdrop-blur-sm">
+        <div className="mx-auto flex max-w-7xl flex-col sm:flex-row items-start sm:items-center justify-between gap-3 px-6 py-3.5 sm:px-10 sm:py-4">
+          <p className="font-editorial italic text-[14px] sm:text-[15px] text-[#FAF8F4]/90">
+            {content.hero.scriptureQuote}
+          </p>
 
-        <button
-          type="button"
-          onClick={() => onNavigate('#impact')}
-          className="inline-flex items-center gap-2 kicker text-[#525C57] hover:text-[#163A2E] transition-colors cursor-pointer"
-        >
-          <span>Scroll to Impact</span>
-          <ArrowDown className="h-3.5 w-3.5" strokeWidth={1.5} />
-        </button>
+          <button
+            type="button"
+            onClick={() => onNavigate('#reflections')}
+            className="hidden sm:inline-flex items-center gap-3 text-[11px] font-medium uppercase tracking-[0.16em] text-[#FAF8F4]/80 hover:text-white transition-colors cursor-pointer"
+          >
+            <span>Scroll to explore</span>
+            <span className="relative flex h-6 w-px bg-white/25 overflow-hidden" aria-hidden="true">
+              <motion.span
+                animate={prefersReducedMotion ? undefined : { y: ['-100%', '100%'] }}
+                transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
+                className="h-3 w-full bg-[#E5C170]"
+              />
+            </span>
+          </button>
+        </div>
       </div>
     </section>
   );

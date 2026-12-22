@@ -1,28 +1,35 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { MotionConfig } from 'framer-motion';
+import { LayoutGroup, MotionConfig } from 'framer-motion';
 import Lenis from 'lenis';
-import { AboutFoundersSection } from './components/AboutFoundersSection';
-import { CommunityCentreSection } from './components/CommunityCentreSection';
-import { DonateModal } from './components/DonateModal';
+import { AdminEditor } from './components/AdminEditor';
 import { DonateSection } from './components/DonateSection';
+import { EnvironmentalWaterSection } from './components/EnvironmentalWaterSection';
 import { Footer } from './components/Footer';
+import { FoundersSection } from './components/FoundersSection';
 import { Hero } from './components/Hero';
 import { ImpactSection } from './components/ImpactSection';
+import { InternationalMinistriesSection } from './components/InternationalMinistriesSection';
 import { Navbar } from './components/Navbar';
-import { PartnersAndUpdatesSection } from './components/PartnersAndUpdatesSection';
-import { ProgrammesSection } from './components/ProgrammesSection';
+import { PhilosophySection } from './components/PhilosophySection';
+import { ProgrammesBentoSection } from './components/ProgrammesBentoSection';
+import { ReflectionsSection } from './components/ReflectionsSection';
+import { ContentProvider } from './data/contentStore';
 
-export function App() {
+function isAdminPath(): boolean {
+  if (typeof window === 'undefined') return false;
+  return window.location.pathname === '/admin' || window.location.hash === '#/admin';
+}
+
+function PublicSite({ onOpenAdmin }: { onOpenAdmin: () => void }) {
   const lenisRef = useRef<Lenis | null>(null);
-  const [selectedCauseId, setSelectedCauseId] = useState('support-education');
-  const [donateModalOpen, setDonateModalOpen] = useState(false);
+  const [selectedTopic, setSelectedTopic] = useState('');
 
   useEffect(() => {
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReducedMotion) return;
 
     const lenis = new Lenis({
-      duration: 1.1,
+      duration: 1.05,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: true,
     });
@@ -54,43 +61,68 @@ export function App() {
     }
   }, []);
 
-  const handleSupportCause = useCallback(
-    (causeId: string) => {
-      setSelectedCauseId(causeId);
+  const handlePrivateInquire = useCallback(
+    (topic: string) => {
+      setSelectedTopic(topic);
       scrollToHref('#donate');
     },
     [scrollToHref]
   );
 
   return (
-    <MotionConfig reducedMotion="user">
-      <div className="min-h-screen bg-[#FAF8F4] text-[#1A1D1B]">
-        <Navbar onNavigate={scrollToHref} onOpenDonate={() => setDonateModalOpen(true)} />
+    <div className="min-h-screen bg-[#FAF8F4] text-[#1A1D1B]">
+      <Navbar onNavigate={scrollToHref} />
 
-        <main>
-          <Hero onNavigate={scrollToHref} onOpenDonate={() => setDonateModalOpen(true)} />
-          <ImpactSection />
-          <ProgrammesSection onSupportProgramme={handleSupportCause} />
-          <CommunityCentreSection onContribute={() => handleSupportCause('support-centre')} />
-          <AboutFoundersSection />
-          <DonateSection
-            selectedCauseId={selectedCauseId}
-            onSelectCause={setSelectedCauseId}
-            onOpenDonate={() => setDonateModalOpen(true)}
-          />
-          <PartnersAndUpdatesSection />
-        </main>
+      <main>
+        <Hero onNavigate={scrollToHref} />
+        <ReflectionsSection />
+        <PhilosophySection />
+        <ImpactSection />
+        <ProgrammesBentoSection onPrivateInquire={handlePrivateInquire} />
+        <EnvironmentalWaterSection />
+        <FoundersSection />
+        <InternationalMinistriesSection />
+        <DonateSection selectedTopic={selectedTopic} onSelectTopic={setSelectedTopic} onNavigate={scrollToHref} />
+      </main>
 
-        <Footer onNavigate={scrollToHref} onOpenDonate={() => setDonateModalOpen(true)} />
+      <Footer onNavigate={scrollToHref} onOpenAdmin={onOpenAdmin} />
+    </div>
+  );
+}
 
-        <DonateModal
-          open={donateModalOpen}
-          onClose={() => setDonateModalOpen(false)}
-          selectedCauseId={selectedCauseId}
-          onSelectCause={setSelectedCauseId}
-        />
-      </div>
-    </MotionConfig>
+export function App() {
+  const [adminMode, setAdminMode] = useState<boolean>(isAdminPath);
+
+  useEffect(() => {
+    const onPopState = () => setAdminMode(isAdminPath());
+    window.addEventListener('popstate', onPopState);
+    window.addEventListener('hashchange', onPopState);
+    return () => {
+      window.removeEventListener('popstate', onPopState);
+      window.removeEventListener('hashchange', onPopState);
+    };
+  }, []);
+
+  const openAdmin = () => {
+    window.history.pushState({}, '', '/admin');
+    setAdminMode(true);
+    window.scrollTo(0, 0);
+  };
+
+  const exitAdmin = () => {
+    window.history.pushState({}, '', '/');
+    setAdminMode(false);
+    window.scrollTo(0, 0);
+  };
+
+  return (
+    <ContentProvider>
+      <MotionConfig reducedMotion="user">
+        <LayoutGroup>
+          {adminMode ? <AdminEditor onExitAdmin={exitAdmin} /> : <PublicSite onOpenAdmin={openAdmin} />}
+        </LayoutGroup>
+      </MotionConfig>
+    </ContentProvider>
   );
 }
 
